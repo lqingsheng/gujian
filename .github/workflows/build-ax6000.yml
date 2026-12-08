@@ -33,15 +33,16 @@ jobs:
           git clone -b openwrt-24.10-6.6 --single-branch --filter=blob:none \
             https://github.com/padavanonly/immortalwrt-mt798x-6.6.git openwrt
 
-      - name: Add PassWall Feeds & Update
+      - name: Add PassWall & Nikki Feeds & Update
         working-directory: openwrt
         run: |
           grep -q "passwall_packages" feeds.conf.default || echo "src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main" >> feeds.conf.default
           grep -q "passwall_luci" feeds.conf.default || echo "src-git passwall_luci https://github.com/Openwrt-Passwall/openwrt-passwall.git;main" >> feeds.conf.default
+          grep -q "OpenWrt-nikki" feeds.conf.default || echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Configure Redmi AX6000 Stock Layout + Built-in PassWall
+      - name: Configure Redmi AX6000 Stock Layout + Lean PassWall & Nikki
         working-directory: openwrt
         run: |
           cp -f defconfig/mt7986-ax6000.config .config
@@ -59,8 +60,21 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Hysteria=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y
-          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_ChinaDNS_NG=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Server is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_ShadowsocksR_Libev_Client is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_ShadowsocksR_Libev_Server is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Plugin is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Haproxy is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SmartDNS is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_NaiveProxy is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadow_TLS is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray_Plugin is not set
+          # CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata is not set
+          CONFIG_PACKAGE_luci-app-nikki=y
+          CONFIG_PACKAGE_luci-i18n-nikki-zh-cn=y
           CONFIG_PACKAGE_luci-theme-argon=y
           CONFIG_PACKAGE_luci-app-autoreboot=y
           # CONFIG_PACKAGE_luci-app-upnp is not set
@@ -68,6 +82,7 @@ jobs:
           # CONFIG_PACKAGE_miniupnpd-iptables is not set
           EOF
           make defconfig
+          grep -E "passwall|nikki|mihomo|shadowsocks-rust" .config | grep "=y" || true
 
       - name: Download Sources
         working-directory: openwrt
@@ -90,6 +105,6 @@ jobs:
       - name: Upload Firmware Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Redmi-AX6000-Stock-ImmortalWrt-24.10-6.6
+          name: Redmi-AX6000-Stock-PassWall-Nikki-24.10-6.6
           path: firmware/
           retention-days: 14
